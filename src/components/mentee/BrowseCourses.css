@@ -1,0 +1,209 @@
+.browse-courses {
+  padding: var(--spacing-xl) 0;
+}
+
+.browse-courses-title {
+  font-size: var(--font-size-3xl);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-gray-900);
+  margin-bottom: var(--spacing-xl);
+}
+
+.browse-courses-search {
+  margin-bottom: var(--spacing-xl);
+}
+
+.browse-courses-search-input {
+  max-width: 500px;
+  font-size: var(--font-size-base);
+}
+
+.browse-courses-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-lg);
+  margin-bottom: var(--spacing-lg);
+  padding: var(--spacing-lg);
+  background: var(--color-white);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-gray-200);
+}
+
+.browse-courses-filter-group {
+  flex: 1;
+  min-width: 140px;
+}
+
+.browse-courses-filter-label {
+  display: block;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-gray-600);
+  margin-bottom: var(--spacing-xs);
+}
+
+.browse-courses-filter-select {
+  width: 100%;
+}
+
+.browse-courses-count {
+  font-size: var(--font-size-sm);
+  color: var(--color-gray-600);
+  margin-bottom: var(--spacing-lg);
+}
+
+.browse-courses-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--spacing-lg);
+}
+
+@media (max-width: 992px) {
+  .browse-courses-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 576px) {
+  .browse-courses-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .browse-courses-filters {
+    flex-direction: column;
+  }
+
+  .browse-courses-filter-group {
+    min-width: 100%;
+  }
+}
+
+.browse-courses-card {
+  overflow: hidden;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  transition: transform var(--transition-fast), box-shadow var(--transition-normal);
+}
+
+.browse-courses-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-lg);
+}
+
+.browse-courses-card-thumb {
+  position: relative;
+  height: 160px;
+  overflow: hidden;
+  background: var(--color-gray-200);
+}
+
+.browse-courses-card-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.browse-courses-card-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--font-size-3xl);
+  background: linear-gradient(135deg, var(--color-primary-bg) 0%, var(--color-secondary-bg) 100%);
+}
+
+.browse-courses-card-difficulty {
+  position: absolute;
+  top: var(--spacing-sm);
+  right: var(--spacing-sm);
+}
+
+.browse-courses-card-body {
+  padding: var(--spacing-lg);
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+.browse-courses-card-title {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-gray-900);
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.browse-courses-card-mentor {
+  font-size: var(--font-size-sm);
+  color: var(--color-gray-600);
+}
+
+.browse-courses-card-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+}
+
+.browse-courses-card-rating {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+.browse-courses-stars {
+  color: #F59E0B;
+  font-size: var(--font-size-base);
+  letter-spacing: 1px;
+}
+
+.browse-courses-rating-text {
+  font-size: var(--font-size-xs);
+  color: var(--color-gray-500);
+}
+
+.browse-courses-card-students {
+  font-size: var(--font-size-xs);
+  color: var(--color-gray-500);
+}
+
+.browse-courses-card-desc {
+  font-size: var(--font-size-sm);
+  color: var(--color-gray-600);
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.browse-courses-empty {
+  text-align: center;
+  padding: var(--spacing-3xl);
+  background: var(--color-white);
+  border-radius: var(--radius-lg);
+  border: 2px dashed var(--color-gray-300);
+}
+
+.browse-courses-empty-icon {
+  display: block;
+  font-size: var(--font-size-4xl);
+  margin-bottom: var(--spacing-md);
+  opacity: 0.6;
+}
+
+.browse-courses-empty h3 {
+  font-size: var(--font-size-xl);
+  color: var(--color-gray-800);
+  margin-bottom: var(--spacing-sm);
+}
+
+.browse-courses-empty p {
+  font-size: var(--font-size-base);
+  color: var(--color-gray-600);
+}
