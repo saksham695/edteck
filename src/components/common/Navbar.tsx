@@ -19,6 +19,7 @@ const ROLE_LINKS: Record<UserRole, NavLink[]> = {
     { to: '/dashboard', label: 'Dashboard' },
     { to: '/mentor/create-course', label: 'Create Course' },
     { to: '/mentor/my-courses', label: 'My Courses' },
+    { to: '/mentor/doubts', label: 'Doubts' },
   ],
   mentee: [
     { to: '/dashboard', label: 'Dashboard' },

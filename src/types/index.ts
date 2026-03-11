@@ -91,3 +91,49 @@ export interface Enrollment {
   enrolledAt: string;
   lastAccessedAt: string;
 }
+
+export interface CourseReview {
+  id: string;
+  menteeId: string;
+  menteeName: string;
+  courseId: string;
+  rating: number;
+  comment: string;
+  createdAt: string;
+}
+
+export interface LectureNote {
+  id: string;
+  menteeId: string;
+  courseId: string;
+  lectureId: string;
+  content: string;
+  updatedAt: string;
+}
+
+export type DoubtStatus = 'open' | 'resolved';
+
+export interface Doubt {
+  id: string;
+  menteeId: string;
+  menteeName: string;
+  courseId: string;
+  courseTitle: string;
+  lectureId: string;
+  lectureTitle: string;
+  question: string;
+  status: DoubtStatus;
+  createdAt: string;
+  mentorResponse?: string;
+  respondedAt?: string;
+}
+
+export interface Certificate {
+  id: string;
+  menteeId: string;
+  menteeName: string;
+  courseId: string;
+  courseTitle: string;
+  mentorName: string;
+  completedAt: string;
+}

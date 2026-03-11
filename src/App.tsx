@@ -4,7 +4,7 @@ import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { Navbar } from './components/common';
 import { AdminDashboard, OnboardMentor, ApproveCourses } from './components/admin';
-import { MentorDashboard, CreateCourse, MentorCourses } from './components/mentor';
+import { MentorDashboard, CreateCourse, MentorCourses, MentorDoubts } from './components/mentor';
 import { MenteeDashboard, BrowseCourses, CourseDetail, EnrolledCourses } from './components/mentee';
 import './App.css';
 
@@ -169,6 +169,14 @@ function AppRoutes() {
         element={
           <ProtectedRoute allowedRoles={['mentor']}>
             <Layout><MentorCourses /></Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/mentor/doubts"
+        element={
+          <ProtectedRoute allowedRoles={['mentor']}>
+            <Layout><MentorDoubts /></Layout>
           </ProtectedRoute>
         }
       />

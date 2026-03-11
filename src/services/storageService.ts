@@ -1,4 +1,4 @@
-import { User, Mentor, Mentee, Course, Enrollment, CourseStatus } from '../types';
+import { User, Mentor, Mentee, Course, Enrollment, CourseStatus, CourseReview, LectureNote, Doubt, Certificate } from '../types';
 import { adminUsers, mentorUsers, menteeUsers, mockCourses, mockEnrollments } from '../data/mockData';
 
 const KEYS = {
@@ -6,6 +6,10 @@ const KEYS = {
   COURSES: 'learnhub_courses',
   ENROLLMENTS: 'learnhub_enrollments',
   INITIALIZED: 'learnhub_initialized',
+  REVIEWS: 'learnhub_reviews',
+  NOTES: 'learnhub_notes',
+  DOUBTS: 'learnhub_doubts',
+  CERTIFICATES: 'learnhub_certificates',
 };
 
 function initializeData() {
@@ -140,4 +144,100 @@ export function resetData(): void {
   localStorage.removeItem(KEYS.COURSES);
   localStorage.removeItem(KEYS.ENROLLMENTS);
   initializeData();
+}
+
+// ── Reviews ──
+
+export function getCourseReviews(courseId: string): CourseReview[] {
+  const all: CourseReview[] = JSON.parse(localStorage.getItem(KEYS.REVIEWS) || '[]');
+  return all.filter((r) => r.courseId === courseId);
+}
+
+export function getReviewByCourseAndMentee(courseId: string, menteeId: string): CourseReview | undefined {
+  const all: CourseReview[] = JSON.parse(localStorage.getItem(KEYS.REVIEWS) || '[]');
+  return all.find((r) => r.courseId === courseId && r.menteeId === menteeId);
+}
+
+export function addCourseReview(review: CourseReview): void {
+  const all: CourseReview[] = JSON.parse(localStorage.getItem(KEYS.REVIEWS) || '[]');
+  all.push(review);
+  localStorage.setItem(KEYS.REVIEWS, JSON.stringify(all));
+  // Recalculate course rating
+  const courseReviews = all.filter((r) => r.courseId === review.courseId);
+  const avgRating = courseReviews.reduce((sum, r) => sum + r.rating, 0) / courseReviews.length;
+  const course = getCourseById(review.courseId);
+  if (course) {
+    updateCourse({ ...course, rating: Math.round(avgRating * 10) / 10, totalRatings: courseReviews.length });
+  }
+}
+
+// ── Notes ──
+
+export function getLectureNote(menteeId: string, lectureId: string): LectureNote | undefined {
+  const all: LectureNote[] = JSON.parse(localStorage.getItem(KEYS.NOTES) || '[]');
+  return all.find((n) => n.menteeId === menteeId && n.lectureId === lectureId);
+}
+
+export function saveLectureNote(note: LectureNote): void {
+  const all: LectureNote[] = JSON.parse(localStorage.getItem(KEYS.NOTES) || '[]');
+  const idx = all.findIndex((n) => n.menteeId === note.menteeId && n.lectureId === note.lectureId);
+  if (idx >= 0) {
+    all[idx] = note;
+  } else {
+    all.push(note);
+  }
+  localStorage.setItem(KEYS.NOTES, JSON.stringify(all));
+}
+
+// ── Doubts ──
+
+export function getDoubts(): Doubt[] {
+  return JSON.parse(localStorage.getItem(KEYS.DOUBTS) || '[]');
+}
+
+export function getDoubtsByMentee(menteeId: string): Doubt[] {
+  return getDoubts().filter((d) => d.menteeId === menteeId);
+}
+
+export function getDoubtsByMentor(mentorId: string): Doubt[] {
+  const mentorCourseIds = getCoursesByMentor(mentorId).map((c) => c.id);
+  return getDoubts().filter((d) => mentorCourseIds.includes(d.courseId));
+}
+
+export function addDoubt(doubt: Doubt): void {
+  const doubts = getDoubts();
+  doubts.push(doubt);
+  localStorage.setItem(KEYS.DOUBTS, JSON.stringify(doubts));
+}
+
+export function updateDoubt(updated: Doubt): void {
+  const doubts = getDoubts().map((d) => (d.id === updated.id ? updated : d));
+  localStorage.setItem(KEYS.DOUBTS, JSON.stringify(doubts));
+}
+
+// ── Certificates ──
+
+export function getCertificates(): Certificate[] {
+  return JSON.parse(localStorage.getItem(KEYS.CERTIFICATES) || '[]');
+}
+
+export function getCertificateByMenteeAndCourse(menteeId: string, courseId: string): Certificate | undefined {
+  return getCertificates().find((c) => c.menteeId === menteeId && c.courseId === courseId);
+}
+
+export function addCertificate(cert: Certificate): void {
+  const certs = getCertificates();
+  if (!certs.find((c) => c.menteeId === cert.menteeId && c.courseId === cert.courseId)) {
+    certs.push(cert);
+    localStorage.setItem(KEYS.CERTIFICATES, JSON.stringify(certs));
+  }
+}
+
+export function getCompletedEnrollments(): Enrollment[] {
+  const enrollments = getEnrollments();
+  return enrollments.filter((e) => {
+    const course = getCourseById(e.courseId);
+    if (!course) return false;
+    return getProgressPercentage(e, course) === 100;
+  });
 }

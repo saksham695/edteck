@@ -1,9 +1,9 @@
-import React, { useState, useCallback, useMemo } from 'react';
+import React, { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { v4 as uuidv4 } from 'uuid';
 import { useAuth } from '../../contexts/AuthContext';
 import * as storage from '../../services/storageService';
-import type { Course, Lecture, Enrollment } from '../../types';
+import type { Course, Lecture, Enrollment, Doubt, LectureNote, CourseReview } from '../../types';
 import './CourseDetail.css';
 
 const DIFFICULTY_LABEL: Record<string, string> = {
@@ -39,6 +39,223 @@ function renderStars(rating: number): string {
   return '★'.repeat(full) + '☆'.repeat(5 - full);
 }
 
+function formatDate(dateStr: string): string {
+  return new Date(dateStr).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+// ── Certificate Modal ──────────────────────────────────────────────────────────
+function CertificateModal({
+  menteeName,
+  courseTitle,
+  mentorName,
+  completedAt,
+  onClose,
+}: {
+  menteeName: string;
+  courseTitle: string;
+  mentorName: string;
+  completedAt: string;
+  onClose: () => void;
+}) {
+  const handlePrint = () => window.print();
+
+  return (
+    <div className="cd-modal-overlay" onClick={onClose}>
+      <div className="cd-modal cd-certificate-modal" onClick={(e) => e.stopPropagation()}>
+        <button type="button" className="cd-modal-close" onClick={onClose}>✕</button>
+        <div className="certificate-wrapper" id="certificate-print-area">
+          <div className="certificate">
+            <div className="certificate-border" />
+            <div className="certificate-content">
+              <div className="certificate-logo">LearnHub</div>
+              <p className="certificate-subtitle">Certificate of Completion</p>
+              <p className="certificate-body">This is to certify that</p>
+              <h2 className="certificate-name">{menteeName}</h2>
+              <p className="certificate-body">has successfully completed the course</p>
+              <h3 className="certificate-course">{courseTitle}</h3>
+              <p className="certificate-mentor">Instructed by <strong>{mentorName}</strong></p>
+              <p className="certificate-date">Awarded on {formatDate(completedAt)}</p>
+              <div className="certificate-seal">
+                <div className="certificate-seal-inner">✓</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div className="cd-modal-actions">
+          <button type="button" className="btn btn-primary" onClick={handlePrint}>
+            Print / Save as PDF
+          </button>
+          <button type="button" className="btn btn-secondary" onClick={onClose}>
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Doubt Modal ────────────────────────────────────────────────────────────────
+function DoubtModal({
+  lectureTitle,
+  onSubmit,
+  onClose,
+}: {
+  lectureTitle: string;
+  onSubmit: (question: string) => void;
+  onClose: () => void;
+}) {
+  const [question, setQuestion] = useState('');
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (question.trim()) {
+      onSubmit(question.trim());
+    }
+  };
+
+  return (
+    <div className="cd-modal-overlay" onClick={onClose}>
+      <div className="cd-modal" onClick={(e) => e.stopPropagation()}>
+        <button type="button" className="cd-modal-close" onClick={onClose}>✕</button>
+        <h3 className="cd-modal-title">Ask a Doubt</h3>
+        <p className="cd-modal-subtitle">
+          Lecture: <strong>{lectureTitle}</strong>
+        </p>
+        <form onSubmit={handleSubmit}>
+          <div className="form-group">
+            <label htmlFor="doubt-question">Describe your doubt</label>
+            <textarea
+              id="doubt-question"
+              className="input cd-doubt-textarea"
+              placeholder="Write your doubt clearly so the mentor can understand and help you..."
+              value={question}
+              onChange={(e) => setQuestion(e.target.value)}
+              rows={5}
+              required
+            />
+          </div>
+          <div className="cd-modal-actions">
+            <button type="submit" className="btn btn-primary" disabled={!question.trim()}>
+              Submit Doubt
+            </button>
+            <button type="button" className="btn btn-secondary" onClick={onClose}>
+              Cancel
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+// ── Review Section ─────────────────────────────────────────────────────────────
+function ReviewSection({
+  courseId,
+  menteeId,
+  menteeName,
+  existingReview,
+  reviews,
+  onReviewSubmit,
+}: {
+  courseId: string;
+  menteeId: string;
+  menteeName: string;
+  existingReview: CourseReview | undefined;
+  reviews: CourseReview[];
+  onReviewSubmit: () => void;
+}) {
+  const [rating, setRating] = useState(existingReview?.rating || 0);
+  const [hoverRating, setHoverRating] = useState(0);
+  const [comment, setComment] = useState(existingReview?.comment || '');
+  const [submitted, setSubmitted] = useState(!!existingReview);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!rating) return;
+    const review: CourseReview = {
+      id: uuidv4(),
+      menteeId,
+      menteeName,
+      courseId,
+      rating,
+      comment: comment.trim(),
+      createdAt: new Date().toISOString(),
+    };
+    storage.addCourseReview(review);
+    setSubmitted(true);
+    onReviewSubmit();
+  };
+
+  return (
+    <section className="cd-reviews-section">
+      <h2>Reviews</h2>
+
+      {!submitted ? (
+        <div className="cd-review-form-wrap">
+          <h3>Rate this Course</h3>
+          <form onSubmit={handleSubmit} className="cd-review-form">
+            <div className="cd-star-picker">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <button
+                  key={star}
+                  type="button"
+                  className={`cd-star-btn ${(hoverRating || rating) >= star ? 'active' : ''}`}
+                  onClick={() => setRating(star)}
+                  onMouseEnter={() => setHoverRating(star)}
+                  onMouseLeave={() => setHoverRating(0)}
+                  aria-label={`Rate ${star} stars`}
+                >
+                  ★
+                </button>
+              ))}
+              {rating > 0 && <span className="cd-star-label">{rating} / 5</span>}
+            </div>
+            <div className="form-group">
+              <label htmlFor="review-comment">Your Review (optional)</label>
+              <textarea
+                id="review-comment"
+                className="input"
+                placeholder="Share your thoughts about this course..."
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+                rows={3}
+              />
+            </div>
+            <button type="submit" className="btn btn-primary" disabled={!rating}>
+              Submit Review
+            </button>
+          </form>
+        </div>
+      ) : (
+        <div className="cd-review-submitted">
+          <span className="cd-review-submitted-icon">✓</span>
+          You reviewed this course — {renderStars(existingReview?.rating || rating)}
+        </div>
+      )}
+
+      {reviews.length > 0 && (
+        <div className="cd-reviews-list">
+          <h3>{reviews.length} {reviews.length === 1 ? 'Review' : 'Reviews'}</h3>
+          {reviews.map((r) => (
+            <div key={r.id} className="cd-review-card">
+              <div className="cd-review-header">
+                <div className="cd-reviewer-avatar">{r.menteeName.charAt(0)}</div>
+                <div className="cd-reviewer-info">
+                  <span className="cd-reviewer-name">{r.menteeName}</span>
+                  <span className="cd-reviewer-date">{formatDate(r.createdAt)}</span>
+                </div>
+                <span className="cd-review-stars">{renderStars(r.rating)}</span>
+              </div>
+              {r.comment && <p className="cd-review-comment">{r.comment}</p>}
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+// ── Main Component ─────────────────────────────────────────────────────────────
 export function CourseDetail() {
   const { courseId } = useParams<{ courseId: string }>();
   const { user } = useAuth();
@@ -46,12 +263,60 @@ export function CourseDetail() {
   const [activeLecture, setActiveLecture] = useState<Lecture | null>(null);
   const [assignmentAnswers, setAssignmentAnswers] = useState<Record<string, number>>({});
   const [refresh, setRefresh] = useState(0);
+  const [showDoubtModal, setShowDoubtModal] = useState(false);
+  const [doubtSubmitted, setDoubtSubmitted] = useState(false);
+  const [showCertificate, setShowCertificate] = useState(false);
+  const [noteContent, setNoteContent] = useState('');
+  const noteSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const course = courseId ? storage.getCourseById(courseId) : undefined;
   const enrollment = useMemo(
     () => (user && courseId ? storage.getEnrollmentByCourseAndMentee(courseId, user.id) : undefined),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- refresh intentionally triggers re-fetch after enrollment updates
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [user, courseId, refresh]
+  );
+
+  const reviews = useMemo(
+    () => (courseId ? storage.getCourseReviews(courseId) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [courseId, refresh]
+  );
+
+  const existingReview = useMemo(
+    () => (user && courseId ? storage.getReviewByCourseAndMentee(courseId, user.id) : undefined),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [user, courseId, refresh]
+  );
+
+  // Load note when active lecture changes
+  useEffect(() => {
+    if (user && activeLecture) {
+      const saved = storage.getLectureNote(user.id, activeLecture.id);
+      setNoteContent(saved?.content || '');
+    } else {
+      setNoteContent('');
+    }
+    setDoubtSubmitted(false);
+  }, [user, activeLecture]);
+
+  const handleNoteChange = useCallback(
+    (value: string) => {
+      setNoteContent(value);
+      if (noteSaveTimer.current) clearTimeout(noteSaveTimer.current);
+      noteSaveTimer.current = setTimeout(() => {
+        if (!user || !activeLecture || !courseId) return;
+        const note: LectureNote = {
+          id: uuidv4(),
+          menteeId: user.id,
+          courseId,
+          lectureId: activeLecture.id,
+          content: value,
+          updatedAt: new Date().toISOString(),
+        };
+        storage.saveLectureNote(note);
+      }, 800);
+    },
+    [user, activeLecture, courseId]
   );
 
   const toggleModule = useCallback((modId: string) => {
@@ -66,7 +331,7 @@ export function CourseDetail() {
   const handleEnroll = useCallback(() => {
     if (!user || !course) return;
     const now = new Date().toISOString();
-    const enrollment: Enrollment = {
+    const newEnrollment: Enrollment = {
       id: uuidv4(),
       menteeId: user.id,
       courseId: course.id,
@@ -75,7 +340,7 @@ export function CourseDetail() {
       enrolledAt: now,
       lastAccessedAt: now,
     };
-    storage.addEnrollment(enrollment);
+    storage.addEnrollment(newEnrollment);
     setRefresh((r) => r + 1);
   }, [user, course]);
 
@@ -114,6 +379,45 @@ export function CourseDetail() {
     setAssignmentAnswers((prev) => ({ ...prev, [qId]: optionIndex }));
   }, []);
 
+  const handleDoubtSubmit = useCallback(
+    (question: string) => {
+      if (!user || !activeLecture || !course) return;
+      const doubt: Doubt = {
+        id: uuidv4(),
+        menteeId: user.id,
+        menteeName: user.name,
+        courseId: course.id,
+        courseTitle: course.title,
+        lectureId: activeLecture.id,
+        lectureTitle: activeLecture.title,
+        question,
+        status: 'open',
+        createdAt: new Date().toISOString(),
+      };
+      storage.addDoubt(doubt);
+      setShowDoubtModal(false);
+      setDoubtSubmitted(true);
+    },
+    [user, activeLecture, course]
+  );
+
+  const handleClaimCertificate = useCallback(() => {
+    if (!user || !course) return;
+    const cert = storage.getCertificateByMenteeAndCourse(user.id, course.id);
+    if (!cert) {
+      storage.addCertificate({
+        id: uuidv4(),
+        menteeId: user.id,
+        menteeName: user.name,
+        courseId: course.id,
+        courseTitle: course.title,
+        mentorName: course.mentorName,
+        completedAt: new Date().toISOString(),
+      });
+    }
+    setShowCertificate(true);
+  }, [user, course]);
+
   if (!courseId || !course) {
     return (
       <div className="course-detail course-detail-404">
@@ -128,9 +432,12 @@ export function CourseDetail() {
   const totalLectures = storage.getTotalLecturesInCourse(course);
   const totalDuration = getTotalDuration(course);
   const progress = enrollment ? storage.getProgressPercentage(enrollment, course) : 0;
+  const isCompleted = progress === 100;
+  const certificate = user ? storage.getCertificateByMenteeAndCourse(user.id, course.id) : undefined;
 
   return (
     <div className="course-detail">
+      {/* Hero */}
       <div
         className="course-detail-hero"
         style={{ backgroundImage: course.thumbnail ? `url(${course.thumbnail})` : undefined }}
@@ -143,9 +450,7 @@ export function CourseDetail() {
               {mentor?.avatar ? (
                 <img src={mentor.avatar} alt={course.mentorName} className="course-detail-mentor-avatar" />
               ) : (
-                <div className="course-detail-mentor-placeholder">
-                  {course.mentorName.charAt(0)}
-                </div>
+                <div className="course-detail-mentor-placeholder">{course.mentorName.charAt(0)}</div>
               )}
               <span className="course-detail-mentor-name">{course.mentorName}</span>
             </div>
@@ -161,6 +466,7 @@ export function CourseDetail() {
             </span>
             <span className="course-detail-students">{course.totalStudents.toLocaleString()} students</span>
           </div>
+
           {!enrollment ? (
             <button type="button" className="btn btn-primary btn-lg course-detail-enroll-btn" onClick={handleEnroll}>
               Enroll Now
@@ -170,7 +476,20 @@ export function CourseDetail() {
               <div className="course-detail-progress-bar">
                 <div className="course-detail-progress-fill" style={{ width: `${progress}%` }} />
               </div>
-              <span className="course-detail-progress-label">Continue Learning — {progress}% complete</span>
+              <div className="cd-progress-row">
+                <span className="course-detail-progress-label">
+                  {isCompleted ? '🎉 Course Completed!' : `Continue Learning — ${progress}% complete`}
+                </span>
+                {isCompleted && (
+                  <button
+                    type="button"
+                    className="btn btn-success btn-sm cd-cert-btn"
+                    onClick={handleClaimCertificate}
+                  >
+                    {certificate ? 'View Certificate' : 'Get Certificate'}
+                  </button>
+                )}
+              </div>
             </div>
           )}
         </div>
@@ -202,12 +521,13 @@ export function CourseDetail() {
                       {module.lectures.length} {module.lectures.length === 1 ? 'lecture' : 'lectures'}
                     </span>
                   </button>
+
                   {expandedModules.has(module.id) && (
                     <div className="course-detail-lectures">
                       {module.lectures
                         .sort((a, b) => a.order - b.order)
                         .map((lecture) => {
-                          const isCompleted = enrollment?.completedLectureIds.includes(lecture.id);
+                          const isLecCompleted = enrollment?.completedLectureIds.includes(lecture.id);
                           const hasAssignment = !!lecture.assignment;
                           const assignmentCompleted = !!(
                             hasAssignment &&
@@ -227,18 +547,18 @@ export function CourseDetail() {
                                 }}
                               >
                                 <span className="course-detail-lecture-icon">
-                                  {isCompleted ? '✓' : '▶'}
+                                  {isLecCompleted ? '✓' : '▶'}
                                 </span>
                                 <span className="course-detail-lecture-title">{lecture.title}</span>
                                 <span className="course-detail-lecture-duration">{lecture.duration}</span>
                                 {hasAssignment && (
-                                  <span className="course-detail-lecture-assign" title="Has assignment">
-                                    📝
-                                  </span>
+                                  <span className="course-detail-lecture-assign" title="Has assignment">📝</span>
                                 )}
                               </div>
+
                               {activeLecture?.id === lecture.id && enrollment && (
                                 <div className="course-detail-lecture-content">
+                                  {/* Video */}
                                   <div className="course-detail-video-wrap">
                                     <iframe
                                       src={lecture.videoUrl}
@@ -246,15 +566,51 @@ export function CourseDetail() {
                                       allowFullScreen
                                     />
                                   </div>
+
                                   <p className="course-detail-lecture-desc">{lecture.description}</p>
-                                  <button
-                                    type="button"
-                                    className="btn btn-success btn-sm"
-                                    onClick={() => markLectureComplete(lecture.id)}
-                                    disabled={isCompleted}
-                                  >
-                                    {isCompleted ? 'Completed' : 'Mark as Complete'}
-                                  </button>
+
+                                  {/* Action row */}
+                                  <div className="cd-lecture-actions">
+                                    <button
+                                      type="button"
+                                      className="btn btn-success btn-sm"
+                                      onClick={() => markLectureComplete(lecture.id)}
+                                      disabled={isLecCompleted}
+                                    >
+                                      {isLecCompleted ? '✓ Completed' : 'Mark as Complete'}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="btn btn-outline btn-sm cd-doubt-btn"
+                                      onClick={() => setShowDoubtModal(true)}
+                                    >
+                                      Ask a Doubt
+                                    </button>
+                                  </div>
+
+                                  {doubtSubmitted && (
+                                    <div className="cd-doubt-success">
+                                      ✓ Your doubt has been sent to the mentor. You'll get a response soon.
+                                    </div>
+                                  )}
+
+                                  {/* Notes */}
+                                  <div className="cd-notes-wrap">
+                                    <div className="cd-notes-header">
+                                      <span className="cd-notes-icon">📝</span>
+                                      <h4>My Notes</h4>
+                                      <span className="cd-notes-autosave">Auto-saved</span>
+                                    </div>
+                                    <textarea
+                                      className="cd-notes-textarea"
+                                      placeholder="Take notes for this lecture... they're saved automatically."
+                                      value={noteContent}
+                                      onChange={(e) => handleNoteChange(e.target.value)}
+                                      rows={4}
+                                    />
+                                  </div>
+
+                                  {/* Assignment */}
                                   {lecture.assignment && (
                                     <div className="course-detail-assignment">
                                       <h4>{lecture.assignment.title}</h4>
@@ -299,6 +655,18 @@ export function CourseDetail() {
                 </div>
               ))}
           </section>
+
+          {/* Reviews — only shown to enrolled mentees */}
+          {enrollment && user && (
+            <ReviewSection
+              courseId={course.id}
+              menteeId={user.id}
+              menteeName={user.name}
+              existingReview={existingReview}
+              reviews={reviews}
+              onReviewSubmit={() => setRefresh((r) => r + 1)}
+            />
+          )}
         </main>
 
         <aside className="course-detail-sidebar">
@@ -321,10 +689,49 @@ export function CourseDetail() {
                 <span className="course-detail-stat-label">Difficulty</span>
                 <span className="course-detail-stat-value">{DIFFICULTY_LABEL[course.difficulty]}</span>
               </li>
+              {enrollment && (
+                <li>
+                  <span className="course-detail-stat-label">Progress</span>
+                  <span className="course-detail-stat-value cd-stat-progress">{progress}%</span>
+                </li>
+              )}
             </ul>
           </div>
+
+          {isCompleted && enrollment && (
+            <div className="cd-sidebar-cert-card">
+              <span className="cd-cert-icon">🏆</span>
+              <p>You completed this course!</p>
+              <button
+                type="button"
+                className="btn btn-success btn-sm"
+                onClick={handleClaimCertificate}
+              >
+                {certificate ? 'View Certificate' : 'Get Certificate'}
+              </button>
+            </div>
+          )}
         </aside>
       </div>
+
+      {/* Modals */}
+      {showDoubtModal && activeLecture && (
+        <DoubtModal
+          lectureTitle={activeLecture.title}
+          onSubmit={handleDoubtSubmit}
+          onClose={() => setShowDoubtModal(false)}
+        />
+      )}
+
+      {showCertificate && user && (
+        <CertificateModal
+          menteeName={user.name}
+          courseTitle={course.title}
+          mentorName={course.mentorName}
+          completedAt={certificate?.completedAt || new Date().toISOString()}
+          onClose={() => setShowCertificate(false)}
+        />
+      )}
     </div>
   );
 }
