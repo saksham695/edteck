@@ -1,4 +1,4 @@
-import { User, Mentor, Mentee, Course, Enrollment, CourseStatus, CourseReview, LectureNote, Doubt, Certificate } from '../types';
+import { User, Mentor, Mentee, Course, Enrollment, CourseStatus, CourseReview, LectureNote, Doubt, Certificate, AuditLog, AuditAction, TimestampNote, Badge, UserRole } from '../types';
 import { adminUsers, mentorUsers, menteeUsers, mockCourses, mockEnrollments } from '../data/mockData';
 
 const KEYS = {
@@ -10,6 +10,9 @@ const KEYS = {
   NOTES: 'learnhub_notes',
   DOUBTS: 'learnhub_doubts',
   CERTIFICATES: 'learnhub_certificates',
+  AUDIT_LOGS: 'learnhub_audit_logs',
+  TIMESTAMP_NOTES: 'learnhub_timestamp_notes',
+  BADGES: 'learnhub_badges',
 };
 
 function initializeData() {
@@ -240,4 +243,85 @@ export function getCompletedEnrollments(): Enrollment[] {
     if (!course) return false;
     return getProgressPercentage(e, course) === 100;
   });
+}
+
+// ── Audit Logs ──
+
+export function getAuditLogs(): AuditLog[] {
+  return JSON.parse(localStorage.getItem(KEYS.AUDIT_LOGS) || '[]');
+}
+
+export function getAuditLogsByRole(role: UserRole): AuditLog[] {
+  return getAuditLogs().filter((l) => l.userRole === role);
+}
+
+export function getAuditLogsByAction(action: AuditAction): AuditLog[] {
+  return getAuditLogs().filter((l) => l.action === action);
+}
+
+export function addAuditLog(log: AuditLog): void {
+  const logs = getAuditLogs();
+  logs.unshift(log); // newest first
+  // Keep max 500 entries to prevent storage bloat
+  if (logs.length > 500) logs.splice(500);
+  localStorage.setItem(KEYS.AUDIT_LOGS, JSON.stringify(logs));
+}
+
+// ── Timestamp Notes ──
+
+export function getTimestampNotes(menteeId: string, lectureId: string): TimestampNote[] {
+  const all: TimestampNote[] = JSON.parse(localStorage.getItem(KEYS.TIMESTAMP_NOTES) || '[]');
+  return all
+    .filter((n) => n.menteeId === menteeId && n.lectureId === lectureId)
+    .sort((a, b) => a.timestampSeconds - b.timestampSeconds);
+}
+
+export function addTimestampNote(note: TimestampNote): void {
+  const all: TimestampNote[] = JSON.parse(localStorage.getItem(KEYS.TIMESTAMP_NOTES) || '[]');
+  all.push(note);
+  localStorage.setItem(KEYS.TIMESTAMP_NOTES, JSON.stringify(all));
+}
+
+export function deleteTimestampNote(noteId: string): void {
+  const all: TimestampNote[] = JSON.parse(localStorage.getItem(KEYS.TIMESTAMP_NOTES) || '[]');
+  localStorage.setItem(KEYS.TIMESTAMP_NOTES, JSON.stringify(all.filter((n) => n.id !== noteId)));
+}
+
+// ── Badges ──
+
+export function getBadgesByMentee(menteeId: string): Badge[] {
+  const all: Badge[] = JSON.parse(localStorage.getItem(KEYS.BADGES) || '[]');
+  return all.filter((b) => b.menteeId === menteeId);
+}
+
+export function addBadge(badge: Badge): void {
+  const all: Badge[] = JSON.parse(localStorage.getItem(KEYS.BADGES) || '[]');
+  const exists = all.find((b) => b.menteeId === badge.menteeId && b.courseId === badge.courseId);
+  if (!exists) {
+    all.push(badge);
+    localStorage.setItem(KEYS.BADGES, JSON.stringify(all));
+  }
+}
+
+export function checkAndAwardBadge(
+  menteeId: string,
+  courseId: string,
+  user: { name: string },
+): Badge | null {
+  const course = getCourseById(courseId);
+  if (!course) return null;
+  const all: Badge[] = JSON.parse(localStorage.getItem(KEYS.BADGES) || '[]');
+  const exists = all.find((b) => b.menteeId === menteeId && b.courseId === courseId);
+  if (exists) return null;
+  const badge: Badge = {
+    id: `badge_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+    menteeId,
+    courseId,
+    courseTitle: course.title,
+    subject: course.subject,
+    earnedAt: new Date().toISOString(),
+  };
+  all.push(badge);
+  localStorage.setItem(KEYS.BADGES, JSON.stringify(all));
+  return badge;
 }

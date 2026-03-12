@@ -1,0 +1,205 @@
+.audit-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--spacing-xl) var(--spacing-lg);
+}
+
+.audit-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: var(--spacing-xl);
+  gap: var(--spacing-md);
+  flex-wrap: wrap;
+}
+
+.audit-header h1 {
+  font-size: var(--font-size-3xl);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-gray-900);
+  margin: 0 0 4px;
+}
+
+.audit-subtitle {
+  color: var(--color-gray-500);
+  font-size: var(--font-size-sm);
+  margin: 0;
+}
+
+.audit-total-badge {
+  background: var(--color-primary-bg);
+  color: var(--color-primary);
+  padding: 6px 16px;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+  align-self: center;
+}
+
+.audit-filters {
+  display: flex;
+  gap: var(--spacing-sm);
+  margin-bottom: var(--spacing-lg);
+  flex-wrap: wrap;
+}
+
+.audit-search {
+  flex: 1;
+  min-width: 200px;
+}
+
+.audit-select {
+  min-width: 140px;
+}
+
+/* Table */
+.audit-table-wrap {
+  background: var(--color-white);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--color-gray-200);
+  overflow-x: auto;
+}
+
+.audit-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-sm);
+}
+
+.audit-table thead {
+  background: var(--color-gray-50);
+  border-bottom: 1px solid var(--color-gray-200);
+}
+
+.audit-table th {
+  padding: 12px 16px;
+  text-align: left;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-gray-600);
+  white-space: nowrap;
+}
+
+.audit-table td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--color-gray-100);
+  color: var(--color-gray-700);
+  vertical-align: middle;
+}
+
+.audit-table tr:last-child td {
+  border-bottom: none;
+}
+
+.audit-table tbody tr:hover {
+  background: var(--color-gray-50);
+}
+
+.audit-td-time {
+  white-space: nowrap;
+  color: var(--color-gray-500) !important;
+  font-size: var(--font-size-xs) !important;
+}
+
+.audit-user-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.audit-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--color-primary-bg);
+  color: var(--color-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  flex-shrink: 0;
+}
+
+.audit-role-badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  text-transform: capitalize;
+}
+
+.audit-role-admin {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.audit-role-mentor {
+  background: var(--color-secondary-bg);
+  color: var(--color-secondary-dark);
+}
+
+.audit-role-mentee {
+  background: var(--color-primary-bg);
+  color: var(--color-primary-dark);
+}
+
+.audit-action-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+}
+
+.audit-action-primary { background: var(--color-primary-bg); color: var(--color-primary-dark); }
+.audit-action-success { background: var(--color-success-bg); color: var(--color-success); }
+.audit-action-danger { background: var(--color-danger-bg); color: var(--color-danger); }
+.audit-action-warning { background: var(--color-warning-bg); color: var(--color-warning); }
+.audit-action-secondary { background: var(--color-secondary-bg); color: var(--color-secondary-dark); }
+.audit-action-neutral { background: var(--color-gray-100); color: var(--color-gray-600); }
+
+.audit-td-details {
+  max-width: 320px;
+  color: var(--color-gray-600) !important;
+}
+
+/* Empty state */
+.audit-empty {
+  text-align: center;
+  padding: var(--spacing-3xl) var(--spacing-xl);
+  color: var(--color-gray-500);
+}
+
+.audit-empty-icon {
+  font-size: 3rem;
+  margin-bottom: var(--spacing-md);
+}
+
+.audit-empty p {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-gray-700);
+  margin: 0 0 8px;
+}
+
+.audit-empty span {
+  font-size: var(--font-size-sm);
+}
+
+/* Pagination */
+.audit-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-md);
+  margin-top: var(--spacing-lg);
+}
+
+.audit-page-info {
+  font-size: var(--font-size-sm);
+  color: var(--color-gray-600);
+}

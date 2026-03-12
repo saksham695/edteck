@@ -137,3 +137,46 @@ export interface Certificate {
   mentorName: string;
   completedAt: string;
 }
+
+export type AuditAction =
+  | 'course_published'
+  | 'course_approved'
+  | 'course_rejected'
+  | 'enrollment_created'
+  | 'lecture_completed'
+  | 'doubt_raised'
+  | 'doubt_resolved'
+  | 'note_saved'
+  | 'review_submitted'
+  | 'certificate_earned'
+  | 'mentor_onboarded';
+
+export interface AuditLog {
+  id: string;
+  userId: string;
+  userName: string;
+  userRole: UserRole;
+  action: AuditAction;
+  details: string;
+  metadata?: Record<string, string>;
+  timestamp: string;
+}
+
+export interface TimestampNote {
+  id: string;
+  menteeId: string;
+  lectureId: string;
+  courseId: string;
+  timestampSeconds: number;
+  content: string;
+  createdAt: string;
+}
+
+export interface Badge {
+  id: string;
+  menteeId: string;
+  courseId: string;
+  courseTitle: string;
+  subject: string;
+  earnedAt: string;
+}

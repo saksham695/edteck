@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { ThemeProvider } from './contexts/ThemeContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { Navbar } from './components/common';
-import { AdminDashboard, OnboardMentor, ApproveCourses } from './components/admin';
+import { AdminDashboard, OnboardMentor, ApproveCourses, AdminAuditLog } from './components/admin';
 import { MentorDashboard, CreateCourse, MentorCourses, MentorDoubts } from './components/mentor';
-import { MenteeDashboard, BrowseCourses, CourseDetail, EnrolledCourses } from './components/mentee';
+import { MenteeDashboard, BrowseCourses, CourseDetail, EnrolledCourses, MenteeProfile } from './components/mentee';
 import './App.css';
 
 function LoginPage() {
@@ -155,6 +156,14 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       />
+      <Route
+        path="/admin/audit-log"
+        element={
+          <ProtectedRoute allowedRoles={['admin']}>
+            <Layout><AdminAuditLog /></Layout>
+          </ProtectedRoute>
+        }
+      />
       {/* Mentor routes */}
       <Route
         path="/mentor/create-course"
@@ -205,6 +214,14 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       />
+      <Route
+        path="/profile"
+        element={
+          <ProtectedRoute allowedRoles={['mentee']}>
+            <Layout><MenteeProfile /></Layout>
+          </ProtectedRoute>
+        }
+      />
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
     </Routes>
   );
@@ -213,9 +230,11 @@ function AppRoutes() {
 export default function App() {
   return (
     <BrowserRouter>
-      <AuthProvider>
-        <AppRoutes />
-      </AuthProvider>
+      <ThemeProvider>
+        <AuthProvider>
+          <AppRoutes />
+        </AuthProvider>
+      </ThemeProvider>
     </BrowserRouter>
   );
 }

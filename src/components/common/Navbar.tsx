@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
+import { useTheme } from '../../contexts/ThemeContext';
 import type { UserRole } from '../../types';
 import './Navbar.css';
 
@@ -14,6 +15,7 @@ const ROLE_LINKS: Record<UserRole, NavLink[]> = {
     { to: '/dashboard', label: 'Dashboard' },
     { to: '/admin/onboard-mentor', label: 'Onboard Mentors' },
     { to: '/admin/approve-courses', label: 'Approve Courses' },
+    { to: '/admin/audit-log', label: 'Audit Log' },
   ],
   mentor: [
     { to: '/dashboard', label: 'Dashboard' },
@@ -25,11 +27,13 @@ const ROLE_LINKS: Record<UserRole, NavLink[]> = {
     { to: '/dashboard', label: 'Dashboard' },
     { to: '/courses', label: 'Browse Courses' },
     { to: '/my-learning', label: 'My Learning' },
+    { to: '/profile', label: 'My Profile' },
   ],
 };
 
 export function Navbar() {
   const { user, logout } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -99,6 +103,15 @@ export function Navbar() {
         </div>
 
         <div className="navbar-right" ref={dropdownRef}>
+          <button
+            type="button"
+            className="navbar-theme-toggle"
+            onClick={toggleTheme}
+            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
+          >
+            {theme === 'dark' ? '☀' : '🌙'}
+          </button>
           <div
             className="navbar-user"
             onClick={() => setDropdownOpen(!dropdownOpen)}

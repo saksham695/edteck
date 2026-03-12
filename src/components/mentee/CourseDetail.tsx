@@ -3,7 +3,8 @@ import { useParams, Link } from 'react-router-dom';
 import { v4 as uuidv4 } from 'uuid';
 import { useAuth } from '../../contexts/AuthContext';
 import * as storage from '../../services/storageService';
-import type { Course, Lecture, Enrollment, Doubt, LectureNote, CourseReview } from '../../types';
+import type { Course, Lecture, Enrollment, Doubt, LectureNote, CourseReview, TimestampNote } from '../../types';
+import { RichTextEditor } from '../common/RichTextEditor';
 import './CourseDetail.css';
 
 const DIFFICULTY_LABEL: Record<string, string> = {
@@ -268,6 +269,9 @@ export function CourseDetail() {
   const [showCertificate, setShowCertificate] = useState(false);
   const [noteContent, setNoteContent] = useState('');
   const noteSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [timestampNotes, setTimestampNotes] = useState<TimestampNote[]>([]);
+  const [tsInput, setTsInput] = useState('');
+  const [tsContent, setTsContent] = useState('');
 
   const course = courseId ? storage.getCourseById(courseId) : undefined;
   const enrollment = useMemo(
@@ -288,15 +292,19 @@ export function CourseDetail() {
     [user, courseId, refresh]
   );
 
-  // Load note when active lecture changes
+  // Load note and timestamp notes when active lecture changes
   useEffect(() => {
     if (user && activeLecture) {
       const saved = storage.getLectureNote(user.id, activeLecture.id);
       setNoteContent(saved?.content || '');
+      setTimestampNotes(storage.getTimestampNotes(user.id, activeLecture.id));
     } else {
       setNoteContent('');
+      setTimestampNotes([]);
     }
     setDoubtSubmitted(false);
+    setTsInput('');
+    setTsContent('');
   }, [user, activeLecture]);
 
   const handleNoteChange = useCallback(
@@ -414,9 +422,45 @@ export function CourseDetail() {
         mentorName: course.mentorName,
         completedAt: new Date().toISOString(),
       });
+      storage.checkAndAwardBadge(user.id, course.id, { name: user.name });
     }
     setShowCertificate(true);
   }, [user, course]);
+
+  const handleAddTimestampNote = useCallback(() => {
+    if (!user || !activeLecture || !courseId || !tsContent.trim()) return;
+    // Parse MM:SS or just seconds
+    let seconds = 0;
+    const mmss = tsInput.match(/^(\d+):(\d{2})$/);
+    if (mmss) {
+      seconds = parseInt(mmss[1], 10) * 60 + parseInt(mmss[2], 10);
+    } else {
+      seconds = parseInt(tsInput, 10) || 0;
+    }
+    const note: TimestampNote = {
+      id: uuidv4(),
+      menteeId: user.id,
+      lectureId: activeLecture.id,
+      courseId,
+      timestampSeconds: seconds,
+      content: tsContent.trim(),
+      createdAt: new Date().toISOString(),
+    };
+    storage.addTimestampNote(note);
+    setTimestampNotes(storage.getTimestampNotes(user.id, activeLecture.id));
+    setTsInput('');
+    setTsContent('');
+  }, [user, activeLecture, courseId, tsInput, tsContent]);
+
+  const handleDeleteTimestampNote = useCallback(
+    (noteId: string) => {
+      storage.deleteTimestampNote(noteId);
+      if (user && activeLecture) {
+        setTimestampNotes(storage.getTimestampNotes(user.id, activeLecture.id));
+      }
+    },
+    [user, activeLecture]
+  );
 
   if (!courseId || !course) {
     return (
@@ -594,6 +638,63 @@ export function CourseDetail() {
                                     </div>
                                   )}
 
+                                  {/* Timestamp Notes */}
+                                  <div className="cd-ts-notes-wrap">
+                                    <div className="cd-notes-header">
+                                      <span className="cd-notes-icon">⏱</span>
+                                      <h4>Timestamp Notes</h4>
+                                    </div>
+                                    <div className="cd-ts-add-row">
+                                      <input
+                                        type="text"
+                                        className="input cd-ts-input"
+                                        placeholder="MM:SS"
+                                        value={tsInput}
+                                        onChange={(e) => setTsInput(e.target.value)}
+                                        maxLength={6}
+                                      />
+                                      <input
+                                        type="text"
+                                        className="input cd-ts-content-input"
+                                        placeholder="Note at this timestamp..."
+                                        value={tsContent}
+                                        onChange={(e) => setTsContent(e.target.value)}
+                                        onKeyDown={(e) => e.key === 'Enter' && handleAddTimestampNote()}
+                                      />
+                                      <button
+                                        type="button"
+                                        className="btn btn-outline btn-sm"
+                                        onClick={handleAddTimestampNote}
+                                        disabled={!tsContent.trim()}
+                                      >
+                                        Add
+                                      </button>
+                                    </div>
+                                    {timestampNotes.length > 0 && (
+                                      <ul className="cd-ts-list">
+                                        {timestampNotes.map((tn) => {
+                                          const m = Math.floor(tn.timestampSeconds / 60);
+                                          const s = tn.timestampSeconds % 60;
+                                          const ts = `${m}:${String(s).padStart(2, '0')}`;
+                                          return (
+                                            <li key={tn.id} className="cd-ts-item">
+                                              <span className="cd-ts-badge">{ts}</span>
+                                              <span className="cd-ts-text">{tn.content}</span>
+                                              <button
+                                                type="button"
+                                                className="cd-ts-delete"
+                                                onClick={() => handleDeleteTimestampNote(tn.id)}
+                                                aria-label="Delete"
+                                              >
+                                                ✕
+                                              </button>
+                                            </li>
+                                          );
+                                        })}
+                                      </ul>
+                                    )}
+                                  </div>
+
                                   {/* Notes */}
                                   <div className="cd-notes-wrap">
                                     <div className="cd-notes-header">
@@ -601,12 +702,10 @@ export function CourseDetail() {
                                       <h4>My Notes</h4>
                                       <span className="cd-notes-autosave">Auto-saved</span>
                                     </div>
-                                    <textarea
-                                      className="cd-notes-textarea"
-                                      placeholder="Take notes for this lecture... they're saved automatically."
+                                    <RichTextEditor
                                       value={noteContent}
-                                      onChange={(e) => handleNoteChange(e.target.value)}
-                                      rows={4}
+                                      onChange={handleNoteChange}
+                                      placeholder="Take notes for this lecture... they're saved automatically."
                                     />
                                   </div>
 
